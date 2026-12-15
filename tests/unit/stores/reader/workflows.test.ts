@@ -224,6 +224,14 @@ describe('ReaderStore - workflows', () => {
     ).toContain('第二页');
   });
 
+  it('stores whole scroll percents so fractional scrolls do not re-render the reader', () => {
+    const store = useReaderStore();
+    store.updateScroll(41.6);
+    expect(store.scrollPercent).toBe(42);
+    store.updateScroll(140);
+    expect(store.scrollPercent).toBe(100);
+  });
+
   it('tracks displayed URLs through cache navigation, session replacement, and exit', async () => {
     const store = useReaderStore();
     const first = {

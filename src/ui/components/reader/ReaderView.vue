@@ -149,7 +149,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   type SectionProgressState,
   type TocEntryWithStatus,
@@ -479,6 +479,9 @@ function handleVisibilityChange(): void {
 
 onMounted(async () => {
   configStore.applyAll();
+  // Before any await: registered after one, a reader closed meanwhile would never remove them.
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+  window.addEventListener('pagehide', flushPersistentState);
 
   const textConversion = configStore.reading.textConversion;
   if (textConversion !== 'none') {
@@ -493,9 +496,6 @@ onMounted(async () => {
     mainRef.value.addEventListener('touchend', handleReaderTouchEnd, { passive: true });
     mainRef.value.addEventListener('touchcancel', handleReaderTouchCancel, { passive: true });
   }
-  document.addEventListener('visibilitychange', handleVisibilityChange);
-  window.addEventListener('pagehide', flushPersistentState);
-
   observeBottomSentinel(bottomSentinel.value);
 
   await nextTick();
@@ -505,7 +505,8 @@ onMounted(async () => {
   scheduleAutoLoadNext('state');
 });
 
-onUnmounted(() => {
+// Before unmount: template refs are already null by onUnmounted, so the final position is lost.
+onBeforeUnmount(() => {
   flushPersistentState();
   document.removeEventListener('visibilitychange', handleVisibilityChange);
   window.removeEventListener('pagehide', flushPersistentState);

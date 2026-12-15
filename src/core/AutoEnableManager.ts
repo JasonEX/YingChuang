@@ -176,8 +176,8 @@ export class AutoEnableManager {
       });
     }
 
-    // Check skip patterns
-    if (this.shouldSkip(url)) {
+    // Generic skip paths never override an explicit site rule (ESJ chapters live under /forum/).
+    if (this.shouldSkip(url) && (this.options.forceDetection || !getRuleManager().matchRule(url))) {
       return decide({
         shouldEnable: false,
         method: 'manual',
@@ -432,7 +432,14 @@ export class AutoEnableManager {
    * Check if URL should be skipped
    */
   private shouldSkip(url: string): boolean {
-    return (this.options.skipPatterns || []).some(pattern => pattern.test(url));
+    let path: string;
+    try {
+      path = new URL(url).pathname;
+    } catch {
+      return false;
+    }
+    // Path only: hostnames such as search.example.com are not search pages.
+    return (this.options.skipPatterns || []).some(pattern => pattern.test(path));
   }
 
   /**

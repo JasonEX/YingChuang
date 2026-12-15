@@ -138,6 +138,17 @@ describe('persistence GM_* functions', () => {
     expect(retrieved!.chapter.url).toBe('https://example.com/ch/1');
   });
 
+  it('persistCachedChapter drops the unprocessed page HTML', () => {
+    const cached = makeCached('https://example.com/ch/1');
+    (cached.chapter as { rawContent?: string }).rawContent = '<div>raw</div>';
+    persistCachedChapter(cacheBook, 'https://example.com/ch/1', cached);
+
+    const retrieved = getPersistedCachedChapter(cacheBook, 'https://example.com/ch/1');
+    expect(retrieved!.chapter.rawContent).toBe('');
+    expect(retrieved!.chapter.content).toBe('<p>test</p>');
+    expect(cached.chapter.rawContent).toBe('<div>raw</div>');
+  });
+
   it('getPersistedCachedChapter returns null for missing chapter', () => {
     const retrieved = getPersistedCachedChapter(cacheBook, 'https://example.com/ch/999');
     expect(retrieved).toBeNull();

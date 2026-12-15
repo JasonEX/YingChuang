@@ -200,7 +200,9 @@ export function persistCachedChapter(
 ): boolean {
   if (typeof GM_setValue === 'undefined') return false;
   try {
-    GM_setValue(getCacheV2ChapterKey(cacheBook.bookId, url), JSON.stringify(cached));
+    // rawContent (the unprocessed page HTML) is never read back; storing it doubles the record.
+    const stored: CachedChapter = { ...cached, chapter: { ...cached.chapter, rawContent: '' } };
+    GM_setValue(getCacheV2ChapterKey(cacheBook.bookId, url), JSON.stringify(stored));
     return true;
   } catch (e) {
     console.error('[MNR] Failed to persist cached chapter:', e);

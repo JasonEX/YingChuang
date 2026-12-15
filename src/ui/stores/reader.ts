@@ -455,7 +455,8 @@ export const useReaderStore = defineStore('reader', () => {
   }
 
   function updateScroll(percent: number) {
-    scrollPercent.value = Math.max(0, Math.min(100, percent));
+    // Whole percents: ReaderView reads this, so fractional changes would re-render it per scroll.
+    scrollPercent.value = Math.round(Math.max(0, Math.min(100, percent)));
   }
 
   /** Update current chapter index and host page state */

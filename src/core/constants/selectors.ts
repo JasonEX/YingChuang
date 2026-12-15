@@ -11,8 +11,12 @@ export const REMOVE_SELECTORS = [
   '.ad',
   '.ads',
   '.advertisement',
-  '[class*="ad-"]',
-  '[id*="ad-"]',
+  // Match an "ad-" token start, not words that merely contain it (read-content, thread-body).
+  '[class^="ad-"]',
+  '[class*=" ad-"]',
+  '[class*="-ad-"]',
+  '[id^="ad-"]',
+  '[id*="-ad-"]',
   '.sponsor',
   '.recommend',
   '.related',
@@ -42,6 +46,15 @@ export const REMOVE_SELECTORS = [
   'ins.adsbygoogle',
 ];
 
+/**
+ * Brackets left at a text edge once ad text was cut from it. Applied only to text an ad pattern
+ * changed: markup such as （<b>重点</b>） splits a legitimate pair across text nodes.
+ */
+export const ORPHAN_BRACKET_PATTERNS = [
+  /[（(]\s*$/gm, // Orphan opening parenthesis at end of line
+  /^\s*[）)]/gm, // Orphan closing parenthesis at start of line
+];
+
 /** Advertisement text patterns to remove from content */
 export const AD_PATTERNS = [
   // Section/page navigation hints (分页提示) - use [（(] and [）)] to match both full-width and half-width
@@ -54,8 +67,6 @@ export const AD_PATTERNS = [
   /第\d+[/／]\d+页/gi,
   // Standalone orphan parentheses left after cleaning (孤立括号清理)
   /[（(]\s*[）)]/g, // Empty parentheses
-  /[（(]\s*$/gm, // Orphan opening parenthesis at end of line
-  /^\s*[）)]/gm, // Orphan closing parenthesis at start of line
   // Common site ads
   /手机用户请到.*阅读/gi,
   /请记住本书.*网址/gi,

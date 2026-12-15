@@ -510,6 +510,9 @@ export class Parser {
     };
 
     if (isReady()) return true;
+    // A fetched (DOMParser) document has no window: nothing will change it, and scrolling
+    // would move the live page instead.
+    if (!doc.defaultView) return false;
 
     let resolvePromise: (value: boolean) => void = () => {};
     let observer: MutationObserver | null = null;

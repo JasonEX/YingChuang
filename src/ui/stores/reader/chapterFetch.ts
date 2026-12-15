@@ -170,7 +170,6 @@ export async function parseCandidateDocument(
   parser: Parser,
   doc: Document,
   runId: number,
-  _referer: string,
   source: LoadSource
 ): Promise<ParsedCandidateResult> {
   if (ctx.runtime.isViewStale(runId)) return 'abort';

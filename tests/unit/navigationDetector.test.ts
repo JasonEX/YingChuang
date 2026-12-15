@@ -282,6 +282,34 @@ describe('NavigationDetector', () => {
     });
   });
 
+  it('treats rel as a token list when matching the next link', () => {
+    const dom = createDom(
+      '<a rel="next nofollow" href="/chapter/2.html">→</a>',
+      'http://example.com/chapter/1.html'
+    );
+
+    expect(detector.detect(dom.window.document).next?.url).toBe(
+      'http://example.com/chapter/2.html'
+    );
+  });
+
+  it('keeps chapter files whose names only end in a list/end word', () => {
+    for (const file of ['ascend', 'legend', 'playlist']) {
+      const dom = createDom(
+        `<a href="/book/1/${file}.html">下一章</a>`,
+        'http://example.com/book/1/100.html'
+      );
+      expect(detector.detect(dom.window.document).next?.url).toBe(
+        `http://example.com/book/1/${file}.html`
+      );
+    }
+    const end = createDom(
+      '<a href="/book/1/end.html">下一章</a>',
+      'http://example.com/book/1/100.html'
+    );
+    expect(detector.detect(end.window.document).next).toBeNull();
+  });
+
   describe('validateNavigation', () => {
     it('should validate sequential chapter numbers', () => {
       const dom = createDom(`

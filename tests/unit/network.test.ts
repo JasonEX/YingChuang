@@ -167,6 +167,26 @@ describe('network utilities', () => {
     expect(gm).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the page's own base href, resolved against the page URL", async () => {
+    const gm = vi.fn((opts: GM_xmlhttpRequestOptions) => {
+      opts.onload?.(
+        makeXhrResponse(opts, {
+          status: 200,
+          responseText:
+            '<!doctype html><html><head><base href="/book/9/"></head><body><a href="2.html">x</a></body></html>',
+          finalUrl: opts.url,
+        })
+      );
+      return { abort: () => {} };
+    });
+    vi.stubGlobal('GM_xmlhttpRequest', gm);
+
+    const res = await fetchAndParseUrl('https://example.com/ch1', 'https://example.com/').promise;
+
+    expect(res.doc?.querySelectorAll('base')).toHaveLength(1);
+    expect(res.doc?.querySelector('a')?.href).toBe('https://example.com/book/9/2.html');
+  });
+
   it('GM_xmlhttpRequest decodes legacy HTML from response bytes', async () => {
     const gbkHtml =
       '3c21646f63747970652068746d6c3e3c68746d6c3e3c686561643e3c6d65746120636861727365743d2267626b223e3c2f686561643e3c626f64793e3c6120687265663d222f7478742f31223eb5da31d5c220b2e2cad43c2f613e3c2f626f64793e3c2f68746d6c3e';

@@ -18,6 +18,24 @@ describe('ContentDetector', () => {
   });
 
   describe('detect', () => {
+    it('does not score read/thread/loading names as ads', () => {
+      const text = '这是一段很长的小说正文内容，用来比较打分。';
+      for (const name of ['read-box', 'thread-text', 'loading-area']) {
+        const dom = new JSDOM(
+          `<body><div class="${name}">${text.repeat(60)}</div><div class="plain">${text.repeat(50)}</div></body>`
+        );
+        expect(detector.detect(dom.window.document).element?.className).toBe(name);
+      }
+    });
+
+    it('still penalizes whole ad class words', () => {
+      const text = '这是一段很长的小说正文内容，用来比较打分。';
+      const dom = new JSDOM(
+        `<body><div class="ad-box">${text.repeat(60)}</div><div class="plain">${text.repeat(50)}</div></body>`
+      );
+      expect(detector.detect(dom.window.document).element?.className).toBe('plain');
+    });
+
     it('should detect content by known selector (#content)', () => {
       const dom = new JSDOM(`
         <!DOCTYPE html>

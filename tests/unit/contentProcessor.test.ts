@@ -589,6 +589,39 @@ describe('ContentProcessor', () => {
       expect(result).not.toContain('（ ）');
     });
 
+    it('keeps brackets that markup splits across text nodes', () => {
+      const element = doc.createElement('div');
+      element.innerHTML = '<p>他说（<b>重点</b>）然后走了。</p>';
+
+      expect(processor.process(element, doc)).toBe('<p>他说（<b>重点</b>）然后走了。</p>');
+    });
+
+    it('still drops a bracket orphaned by ad removal', () => {
+      const element = doc.createElement('div');
+      element.innerHTML = '<p>正文内容（天才一秒记住</p>';
+
+      expect(processor.process(element, doc)).toBe('<p>正文内容</p>');
+    });
+
+    it('removes only ad- class/id tokens, not words containing ad-', () => {
+      const wrapper = doc.createElement('div');
+      wrapper.innerHTML = [
+        '<div class="read-content"><p>正文一</p></div>',
+        '<div class="thread-body"><p>正文二</p></div>',
+        '<div id="head-note"><p>正文三</p></div>',
+        '<div class="ad-box">广告一</div>',
+        '<div class="x top-ad-banner">广告二</div>',
+        '<div id="ad-slot">广告三</div>',
+      ].join('');
+
+      const result = processor.process(wrapper, doc);
+
+      expect(result).toContain('正文一');
+      expect(result).toContain('正文二');
+      expect(result).toContain('正文三');
+      expect(result).not.toContain('广告');
+    });
+
     it('should remove site ad patterns', () => {
       const element = doc.createElement('div');
       element.innerHTML = `
@@ -951,6 +984,23 @@ describe('ContentProcessor', () => {
 
       expect(result).toContain('正文内容');
       expect(result).not.toContain('元婴修仙傳');
+    });
+
+    it('keeps a short opening sentence contained in a longer title', () => {
+      processor.setOptions({ chapterTitle: '第一章 他为什么还没回来' });
+      const element = doc.createElement('div');
+      element.innerHTML = '<p>他还没回来。</p><p>正文继续。</p>';
+
+      expect(processor.process(element, doc)).toBe(element.innerHTML);
+    });
+
+    it('keeps an opening paragraph that only reuses title characters', () => {
+      processor.setOptions({ bookTitle: '我的一生', chapterTitle: '第一章 我回来了' });
+      const element = doc.createElement('div');
+      element.innerHTML =
+        '<p>我一直以为，这一生不会再回来了。</p><p>斗气在天穹之下破碎。</p><p>正文继续。</p>';
+
+      expect(processor.process(element, doc)).toBe(element.innerHTML);
     });
 
     it('removes an exact combined book/chapter fingerprint without deleting later prose', () => {

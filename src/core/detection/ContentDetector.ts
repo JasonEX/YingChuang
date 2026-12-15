@@ -29,6 +29,9 @@ const WEIGHTS = {
   HIGH_LINK_DENSITY: -20,
 };
 
+/** "ad"/"ads"/"adv…" as a whole id/class word; a bare /ad/ also hits read, header, thread. */
+const AD_CLASS_PATTERN = /(?:^|[^a-z])(?:ads?|adv\w*)(?:[^a-z]|$)|sponsor|banner|promo/i;
+
 /** Minimum text length to consider as valid content */
 const MIN_TEXT_LENGTH = 500;
 
@@ -219,7 +222,7 @@ export class ContentDetector {
         score += WEIGHTS.NAV_HEADER_FOOTER;
       }
 
-      if (/ad|sponsor|banner|promo/i.test(idClass)) {
+      if (AD_CLASS_PATTERN.test(idClass)) {
         score += WEIGHTS.AD_CLASS;
       }
 

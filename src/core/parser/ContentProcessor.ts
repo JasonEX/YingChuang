@@ -2,7 +2,7 @@
  * ContentProcessor - Clean and process extracted content
  */
 
-import { AD_PATTERNS, REMOVE_SELECTORS } from '@/core/constants';
+import { AD_PATTERNS, ORPHAN_BRACKET_PATTERNS, REMOVE_SELECTORS } from '@/core/constants';
 import { sanitizeHtml, sanitizeUrl } from '@/core/utils';
 import { repairAntiCopyText } from '@/core/parser/antiCopyTextRepair';
 import { ReplaceRule } from '@/core/rules/types';
@@ -415,6 +415,11 @@ export class ContentProcessor {
     for (const pattern of AD_PATTERNS) {
       result = result.replace(pattern, '');
     }
+    if (result === text) return result;
+
+    for (const pattern of ORPHAN_BRACKET_PATTERNS) {
+      result = result.replace(pattern, '');
+    }
 
     return result;
   }
@@ -659,7 +664,6 @@ export class ContentProcessor {
    */
   setOptions(options: Partial<ProcessingOptions>): void {
     this.options = { ...this.defaultOptions, ...options };
-    this.regexCache.clear();
   }
 
   /**
@@ -705,15 +709,9 @@ export class ContentProcessor {
       }
 
       // Apply patterns to clean HTML - handle both text nodes and wrapped content
+      // Clean text at very start (before any tags); wrapped title lines are handled below.
       for (const pattern of titlePatterns) {
-        // Clean text at very start (before any tags)
         result = result.replace(pattern, '');
-
-        // Clean inside first few elements
-        result = result
-          .replace(new RegExp(`(<p[^>]*>)\\s*${pattern.source}`, 'gi'), '$1')
-          .replace(new RegExp(`(<div[^>]*>)\\s*${pattern.source}`, 'gi'), '$1')
-          .replace(new RegExp(`(<span[^>]*>)\\s*${pattern.source}`, 'gi'), '$1');
       }
     }
 
@@ -906,13 +904,20 @@ export class ContentProcessor {
     // One contains the other
     if (t1.includes(t2) || t2.includes(t1)) return true;
 
-    // Check character overlap (at least 70% match)
-    if (t2.length >= 3) {
-      let matches = 0;
-      for (const char of t2) {
-        if (t1.includes(char)) matches++;
+    // Near-identical lines (e.g. simplified/traditional variants): ordered overlap against the
+    // longer string, so a short sentence inside the title (他还没回来) is not a title.
+    const c1 = Array.from(t1);
+    const c2 = Array.from(t2);
+    if (c2.length >= 3) {
+      let previous = new Array<number>(c2.length + 1).fill(0);
+      for (const char of c1) {
+        const row = [0];
+        for (let j = 0; j < c2.length; j++) {
+          row.push(char === c2[j] ? previous[j] + 1 : Math.max(previous[j + 1], row[j]));
+        }
+        previous = row;
       }
-      if (matches / t2.length >= 0.7) return true;
+      if (previous[c2.length] / Math.max(c1.length, c2.length) >= 0.7) return true;
     }
 
     return false;

@@ -9,6 +9,12 @@ describe('sanitizeUrl', () => {
     expect(sanitizeUrl('http://example.com/a.png')).toBe('http://example.com/a.png');
   });
 
+  it('blocks scriptable schemes hidden by tabs, newlines or control characters', () => {
+    expect(sanitizeUrl('java\tscript:alert(1)')).toBe('');
+    expect(sanitizeUrl('java\nscript:alert(1)')).toBe('');
+    expect(sanitizeUrl('\u0001javascript:alert(1)')).toBe('');
+  });
+
   it('allows protocol-relative and relative URLs', () => {
     expect(sanitizeUrl('//cdn.example.com/a.jpg')).toBe('//cdn.example.com/a.jpg');
     expect(sanitizeUrl('/images/a.jpg')).toBe('/images/a.jpg');
