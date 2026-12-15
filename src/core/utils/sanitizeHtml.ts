@@ -321,7 +321,8 @@ export function sanitizeUrl(url: string, options: SanitizeUrlOptions = {}): stri
   if (!url || typeof url !== 'string') return '';
 
   const trimmed = url.trim();
-  const lower = trimmed.toLowerCase();
+  // Browsers drop tabs/newlines and control characters from URLs, so java\tscript: still runs.
+  const lower = trimmed.replace(/[\p{Cc} ]/gu, '').toLowerCase();
 
   if (options.allowDataImage && isSafeDataImageUrl(trimmed)) {
     return trimmed;

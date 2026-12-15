@@ -504,6 +504,30 @@ describe('Parser', () => {
     expect(ok).toBe(false);
   });
 
+  it('waitForDynamicContent does not wait on a fetched document without a window', async () => {
+    const waitForDynamicContent = (
+      parser as unknown as {
+        waitForDynamicContent: (
+          doc: Document,
+          options: WaitForDynamicContentOptions
+        ) => Promise<boolean>;
+      }
+    ).waitForDynamicContent.bind(parser);
+    const scrollBy = vi.fn();
+    Object.defineProperty(dom.window, 'scrollBy', { value: scrollBy, configurable: true });
+    const fetched = new dom.window.DOMParser().parseFromString(
+      '<body><div id="content">短</div></body>',
+      'text/html'
+    );
+    const started = Date.now();
+
+    await expect(
+      waitForDynamicContent(fetched, { selector: '#content', timeoutMs: 5000, scroll: true })
+    ).resolves.toBe(false);
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
   it('waitForDynamicContent returns false when there is no body/documentElement', async () => {
     const waitForDynamicContent = (
       parser as unknown as {

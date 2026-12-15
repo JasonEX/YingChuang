@@ -11,7 +11,7 @@ import { parseChapterSectionFromPathname } from '@/core/utils/sectionPath';
 
 /** URLs to ignore as navigation links */
 const INVALID_URL_PATTERNS = [
-  /(?:index|list|last|LastPage|end)\.(?:html?|php|aspx)/i,
+  /(?:^|[/_-])(?:index|list|last|LastPage|end)\.(?:html?|php|aspx)/i,
   /^javascript:/i,
   /BuyChapterUnLogin/i,
   /\/0\.html$/i,
@@ -234,8 +234,7 @@ export class NavigationDetector {
     const signals = this.collectLinkSignals(doc, resolvedCurrentUrl);
 
     // Store signals for detectSection to reuse
-    this._lastSignals = signals;
-    this._lastBaseUrl = resolvedCurrentUrl;
+    this.signalCache.set(doc, { baseUrl: resolvedCurrentUrl, signals });
     const candidates = this.scoreNavigationLinks(signals, resolvedCurrentUrl);
 
     return {
@@ -245,9 +244,8 @@ export class NavigationDetector {
     };
   }
 
-  /** Cached signals from the last detect() call, reused by detectSection() */
-  private _lastSignals: LinkSignal[] = [];
-  private _lastBaseUrl = '';
+  /** Signals from detect(), reused by detectSection(); keyed by document so none is retained. */
+  private signalCache = new WeakMap<Document, { baseUrl: string; signals: LinkSignal[] }>();
 
   private scoreNavigationLinks(signals: LinkSignal[], currentUrl: string): NavCandidateMap {
     const candidates: NavCandidateMap = {
@@ -273,7 +271,11 @@ export class NavigationDetector {
   ): NavCandidate | null {
     const patterns = NAV_PATTERNS[type];
 
-    if (type !== 'index' && signal.rel === type && isValidSignalLink(signal, type, currentUrl)) {
+    if (
+      type !== 'index' &&
+      signal.rel.split(/\s+/).includes(type) &&
+      isValidSignalLink(signal, type, currentUrl)
+    ) {
       return {
         element: signal.anchor,
         href: signal.href,
@@ -436,10 +438,9 @@ export class NavigationDetector {
   ): SectionDetectionResult {
     // Reuse signals from detect() if available, otherwise collect fresh
     const baseUrl = this.resolveBaseUrl(doc, currentUrl);
+    const cached = this.signalCache.get(doc);
     const signals =
-      this._lastSignals.length > 0 && this._lastBaseUrl === baseUrl
-        ? this._lastSignals
-        : this.collectLinkSignals(doc, baseUrl);
+      cached?.baseUrl === baseUrl ? cached.signals : this.collectLinkSignals(doc, baseUrl);
 
     const result: SectionDetectionResult = {
       isSection: false,

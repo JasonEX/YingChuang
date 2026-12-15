@@ -261,7 +261,12 @@ describe('bootstrap', () => {
     expect(manager.manualEnable).toHaveBeenCalledTimes(1);
   });
 
-  it('activates early protection for chapter-like URLs (conservative)', async () => {
+  it.each([
+    ['an enabled site', { enabled: true, timestamp: 1 }, false, true],
+    ['a site rule', null, true, true],
+    ['an unknown site', null, false, false],
+    ['a disabled site with a rule', { enabled: false, timestamp: 1 }, true, false],
+  ])('early protection on a chapter-like URL of %s: %s', async (_, pref, ruleMatched, active) => {
     dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
       url: 'https://example.com/12345.html',
       pretendToBeVisual: true,
@@ -270,9 +275,15 @@ describe('bootstrap', () => {
     vi.stubGlobal('window', dom.window);
     vi.stubGlobal('document', dom.window.document);
     vi.stubGlobal('sessionStorage', dom.window.sessionStorage);
+    mockGetSitePreference.mockReturnValue(pref);
+    mockGetRuleManager.mockReturnValue({ matchRule: vi.fn(() => (ruleMatched ? {} : null)) });
 
     await import('@/bootstrap');
 
+    if (!active) {
+      expect(mockActivateProtection).not.toHaveBeenCalled();
+      return;
+    }
     expect(mockActivateProtection).toHaveBeenCalledWith(
       expect.objectContaining({
         blockRedirects: true,
@@ -343,6 +354,22 @@ describe('bootstrap', () => {
     await vi.waitFor(() => expect(manager.check).toHaveBeenCalledTimes(1));
     await vi.waitFor(() => expect(mockDeactivateProtection).toHaveBeenCalled());
     expect(document.getElementById('mnr-entry-root')).toBeNull();
+  });
+
+  it('installs debug error listeners only on reader entry pages', async () => {
+    dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+      url: 'https://example.com/about',
+    });
+    vi.stubGlobal('window', dom.window);
+    vi.stubGlobal('document', dom.window.document);
+    Object.defineProperty(document, 'readyState', { configurable: true, get: () => 'complete' });
+
+    await import('@/bootstrap');
+
+    await vi.waitFor(() => expect(mockDeactivateProtection).toHaveBeenCalled());
+    expect(
+      (dom.window as unknown as Record<string, unknown>).__mnrDebugErrorListenersInstalled__
+    ).toBeUndefined();
   });
 
   it('auto-bootstraps ambiguous section pages when an explicit rule matches', async () => {
@@ -442,7 +469,7 @@ describe('bootstrap', () => {
     await vi.waitFor(() => expect(configStore.flushSave).toHaveBeenCalledTimes(1));
     expect(configStore.updateProtection).toHaveBeenCalledWith({ mode: 'aggressive' });
     expect(mockActivateProtection).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'aggressive' })
+      expect.objectContaining({ mode: 'aggressive', clearTimers: false })
     );
     expect(mockRemoveOverlays).not.toHaveBeenCalled();
 

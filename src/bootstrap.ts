@@ -71,6 +71,13 @@ function shouldEnableEarlyProtection(url: string): boolean {
     const u = new URL(url);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
 
+    // Early blocking drops dynamic third-party scripts for good, so only pages the user or a
+    // site rule already opted into the reader get it; others are left untouched until launch.
+    const pref = getRuleStorage().getSitePreference(u.hostname);
+    if (pref?.enabled === false) return false;
+    if (getRuleManager().matchRule(url)) return true;
+    if (pref?.enabled !== true) return false;
+
     const path = u.pathname.toLowerCase();
     // Exclude common non-reading pages
     if (/(login|register|signup|search|rank|category|tag|author|help|about|contact)/.test(path)) {
@@ -396,7 +403,11 @@ async function setProtectionMode(mode: 'standard' | 'aggressive'): Promise<void>
     appState.pendingHostOverlayCleanup = mode === 'aggressive';
   }
 
-  getSiteProtection().activate(toProtectionOptions(configStore.protection));
+  // Never clear timers here: the open reader owns timers (fetch timeouts, merge waits, saves).
+  getSiteProtection().activate({
+    ...toProtectionOptions(configStore.protection),
+    clearTimers: false,
+  });
   await configStore.flushSave();
 }
 
@@ -567,7 +578,6 @@ async function bootstrap(): Promise<void> {
   registerMenuCommands();
 
   if (!isTopFrame()) return;
-  installGlobalDebugErrorListeners();
   if (appState.isActive) return;
 
   const url = window.location.href;
@@ -575,6 +585,8 @@ async function bootstrap(): Promise<void> {
     getSiteProtection().deactivate();
     return;
   }
+  // Only reader pages need error diagnostics; leave every other page untouched.
+  installGlobalDebugErrorListeners();
 
   // If auto-enable is disabled, avoid store initialization and keep a lightweight manual entry.
   try {

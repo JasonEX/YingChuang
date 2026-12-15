@@ -197,6 +197,29 @@ describe('AutoEnableManager', () => {
     expect(decision.reasons.join(' ')).toContain('skip');
   });
 
+  it('lets a matching site rule win over generic skip paths', async () => {
+    mockedRuleManager.matchRule.mockReturnValue({
+      rule: { id: 'esjzone', name: 'ESJ', match: { pattern: '^https://www\\.esjzone\\.cc/' } },
+    } as never);
+    const { AutoEnableManager } = await import('@/core/AutoEnableManager');
+
+    const decision = await new AutoEnableManager().check(
+      createDoc('https://www.esjzone.cc/forum/1677032544/162585.html')
+    );
+
+    expect(decision).toMatchObject({ shouldEnable: true, method: 'builtin-rule' });
+  });
+
+  it('applies skip patterns to the path, not the hostname', async () => {
+    const { AutoEnableManager } = await import('@/core/AutoEnableManager');
+
+    const decision = await new AutoEnableManager().check(
+      createDoc('https://search.example.com/book/1/2.html')
+    );
+
+    expect(decision.reasons).not.toContain('URL matches skip pattern');
+  });
+
   it('returns manual decision when quickCheck fails', async () => {
     const { AutoEnableManager } = await import('@/core/AutoEnableManager');
     const manager = new AutoEnableManager();

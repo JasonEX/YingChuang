@@ -176,16 +176,6 @@ export class AutoEnableManager {
       });
     }
 
-    // Check skip patterns
-    if (this.shouldSkip(url)) {
-      return decide({
-        shouldEnable: false,
-        method: 'manual',
-        confidence: 0,
-        reasons: ['URL matches skip pattern'],
-      });
-    }
-
     const urlPageKind = getPageKindFromUrl(url);
     if (urlPageKind === 'toc') {
       return decide({
@@ -255,6 +245,16 @@ export class AutoEnableManager {
         };
         return decide(decision);
       }
+    }
+
+    // Generic skip patterns apply only where no explicit rule or preference decided above.
+    if (this.shouldSkip(url)) {
+      return decide({
+        shouldEnable: false,
+        method: 'manual',
+        confidence: 0,
+        reasons: ['URL matches skip pattern'],
+      });
     }
 
     const pageKind = urlPageKind === 'other' ? getPageKind(url, doc) : urlPageKind;
@@ -432,7 +432,14 @@ export class AutoEnableManager {
    * Check if URL should be skipped
    */
   private shouldSkip(url: string): boolean {
-    return (this.options.skipPatterns || []).some(pattern => pattern.test(url));
+    let path: string;
+    try {
+      path = new URL(url).pathname;
+    } catch {
+      return false;
+    }
+    // Path only: hostnames such as search.example.com are not search pages.
+    return (this.options.skipPatterns || []).some(pattern => pattern.test(path));
   }
 
   /**

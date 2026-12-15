@@ -288,14 +288,22 @@ export function fetchAndParseUrl(
     try {
       const parser = new DOMParser();
       const doc = parser.parseFromString(html, 'text/html');
-      const base = doc.createElement('base');
-      base.href = finalUrl || requestUrl;
-      if (doc.head) {
-        doc.head.insertBefore(base, doc.head.firstChild);
-      } else {
-        doc.documentElement?.insertBefore(base, doc.documentElement.firstChild);
+      // The first <base href> wins, so resolve the page's own one instead of shadowing it.
+      const pageUrl = finalUrl || requestUrl;
+      const pageBase = doc.querySelector('base[href]');
+      const base = pageBase ?? doc.createElement('base');
+      let baseHref = pageUrl;
+      try {
+        if (pageBase) baseHref = new URL(pageBase.getAttribute('href') || '', pageUrl).href;
+      } catch {
+        // Unparseable page base: fall back to the page URL.
       }
-      (doc as Document & { _mnrUrl: string })._mnrUrl = finalUrl || requestUrl;
+      base.setAttribute('href', baseHref);
+      if (!pageBase) {
+        const parent = doc.head || doc.documentElement;
+        parent?.insertBefore(base, parent.firstChild);
+      }
+      (doc as Document & { _mnrUrl: string })._mnrUrl = pageUrl;
       return {
         doc,
         status: 200,

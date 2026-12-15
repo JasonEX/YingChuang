@@ -20,6 +20,31 @@ describe('builtInRules', () => {
     expect(builtInRules).toContain(qidianMobileRule);
   });
 
+  it('anchors every URL match pattern at the start', () => {
+    // An unanchored pattern also matches redirect URLs that only carry the site in a query.
+    const unanchored = builtInRules.filter(rule => !rule.match.pattern.startsWith('^'));
+    expect(unanchored.map(rule => rule.id)).toEqual([]);
+  });
+
+  it('keeps rule ids unique and each example URL owned by one rule', () => {
+    const ids = builtInRules.map(rule => rule.id);
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+
+    const overlaps = builtInRules.flatMap(rule => {
+      const url = rule.meta?.exampleUrl;
+      if (!url) return [];
+      return builtInRules
+        .filter(
+          other =>
+            other !== rule &&
+            new RegExp(other.match.pattern, 'i').test(url) &&
+            !(other.match.exclude ?? []).some(e => new RegExp(e, 'i').test(url))
+        )
+        .map(other => `${rule.id} example also matches ${other.id}`);
+    });
+    expect(overlaps).toEqual([]);
+  });
+
   it('does not keep unsupported processing flags in built-in rules', () => {
     expect(
       builtInRules.some(

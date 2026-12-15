@@ -128,7 +128,6 @@ export function createNavigation(ctx: NavigationContext) {
               parser,
               iframeResult.doc,
               runId,
-              referer,
               source
             );
           } finally {
@@ -163,7 +162,6 @@ export function createNavigation(ctx: NavigationContext) {
           parser,
           fetchDoc,
           runId,
-          referer,
           source
         );
         if (fetchParsed === 'abort' || fetchParsed === 'blocked') {
