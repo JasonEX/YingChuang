@@ -262,13 +262,14 @@ describe('bootstrap', () => {
   });
 
   it.each([
-    ['an enabled site', { enabled: true, timestamp: 1 }, false, true],
-    ['a site rule', null, true, true],
-    ['an unknown site', null, false, false],
-    ['a disabled site with a rule', { enabled: false, timestamp: 1 }, true, false],
-  ])('early protection on a chapter-like URL of %s: %s', async (_, pref, ruleMatched, active) => {
+    ['an enabled site', '/12345.html', { enabled: true, timestamp: 1 }, false, true],
+    ['a site rule', '/12345.html', null, true, true],
+    ['a site rule on a path that is not chapter-like', '/book/123/456/', null, true, false],
+    ['an unknown site', '/12345.html', null, false, false],
+    ['a disabled site with a rule', '/12345.html', { enabled: false, timestamp: 1 }, true, false],
+  ])('early protection on %s (%s)', async (_, path, pref, ruleMatched, active) => {
     dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
-      url: 'https://example.com/12345.html',
+      url: `https://example.com${path}`,
       pretendToBeVisual: true,
     });
 

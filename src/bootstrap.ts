@@ -71,12 +71,11 @@ function shouldEnableEarlyProtection(url: string): boolean {
     const u = new URL(url);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
 
-    // Early blocking drops dynamic third-party scripts for good, so only pages the user or a
-    // site rule already opted into the reader get it; others are left untouched until launch.
+    // Early blocking drops dynamic third-party scripts for good, so it needs both an opt-in (site
+    // rule or enabled preference) and a chapter-like path; others stay untouched until launch.
     const pref = getRuleStorage().getSitePreference(u.hostname);
     if (pref?.enabled === false) return false;
-    if (getRuleManager().matchRule(url)) return true;
-    if (pref?.enabled !== true) return false;
+    if (pref?.enabled !== true && !getRuleManager().matchRule(url)) return false;
 
     const path = u.pathname.toLowerCase();
     // Exclude common non-reading pages

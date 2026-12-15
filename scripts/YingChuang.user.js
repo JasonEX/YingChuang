@@ -23906,8 +23906,7 @@ ul, ol {
 			if (u.protocol !== "http:" && u.protocol !== "https:") return false;
 			const pref = getRuleStorage().getSitePreference(u.hostname);
 			if (pref?.enabled === false) return false;
-			if (getRuleManager().matchRule(url)) return true;
-			if (pref?.enabled !== true) return false;
+			if (pref?.enabled !== true && !getRuleManager().matchRule(url)) return false;
 			const path = u.pathname.toLowerCase();
 			if (/(login|register|signup|search|rank|category|tag|author|help|about|contact)/.test(path)) return false;
 			if (/(index|list|catalog|toc|contents?)\.html?$/.test(path) || /\/(catalog|toc)\//.test(path)) return false;
