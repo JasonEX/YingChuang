@@ -104,7 +104,8 @@ function shouldEnableEarlyProtection(url: string): boolean {
 // This is intentionally conservative and will be reconfigured after settings are loaded.
 // Keep this phase reversible. Irreversible cleanup belongs to explicit aggressive mode.
 try {
-  if (shouldEnableEarlyProtection(window.location.href)) {
+  // Frames are skipped: the reader loads chapters in hidden iframes that need their own scripts.
+  if (isTopFrame() && shouldEnableEarlyProtection(window.location.href)) {
     getSiteProtection().activate({
       blockRedirects: true,
       blockPopups: true,

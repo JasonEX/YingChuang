@@ -986,6 +986,14 @@ describe('ContentProcessor', () => {
       expect(result).not.toContain('元婴修仙傳');
     });
 
+    it('keeps a short opening sentence contained in a longer title', () => {
+      processor.setOptions({ chapterTitle: '第一章 他为什么还没回来' });
+      const element = doc.createElement('div');
+      element.innerHTML = '<p>他还没回来。</p><p>正文继续。</p>';
+
+      expect(processor.process(element, doc)).toBe(element.innerHTML);
+    });
+
     it('keeps an opening paragraph that only reuses title characters', () => {
       processor.setOptions({ bookTitle: '我的一生', chapterTitle: '第一章 我回来了' });
       const element = doc.createElement('div');

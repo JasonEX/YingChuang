@@ -904,8 +904,8 @@ export class ContentProcessor {
     // One contains the other
     if (t1.includes(t2) || t2.includes(t1)) return true;
 
-    // Near-identical lines (e.g. simplified/traditional variants): ordered overlap over both
-    // lengths, so a sentence that merely reuses the title's characters is not a title.
+    // Near-identical lines (e.g. simplified/traditional variants): ordered overlap against the
+    // longer string, so a short sentence inside the title (他还没回来) is not a title.
     const c1 = Array.from(t1);
     const c2 = Array.from(t2);
     if (c2.length >= 3) {
@@ -917,7 +917,7 @@ export class ContentProcessor {
         }
         previous = row;
       }
-      if ((2 * previous[c2.length]) / (c1.length + c2.length) >= 0.7) return true;
+      if (previous[c2.length] / Math.max(c1.length, c2.length) >= 0.7) return true;
     }
 
     return false;

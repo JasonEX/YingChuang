@@ -293,6 +293,31 @@ describe('bootstrap', () => {
     );
   });
 
+  it("leaves early protection off inside frames such as the reader's chapter iframe", async () => {
+    dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+      url: 'https://example.com/12345.html',
+      pretendToBeVisual: true,
+    });
+    const realWindow = dom.window;
+    const framedWindow = new Proxy(realWindow, {
+      get: (target, key) => {
+        if (key === 'top') return {};
+        const value = Reflect.get(target, key);
+        return typeof value === 'function' && !/^[A-Z]/.test(String(key))
+          ? value.bind(target)
+          : value;
+      },
+    });
+    vi.stubGlobal('window', framedWindow);
+    vi.stubGlobal('document', realWindow.document);
+    vi.stubGlobal('sessionStorage', realWindow.sessionStorage);
+    mockGetRuleManager.mockReturnValue({ matchRule: vi.fn(() => ({})) });
+
+    await import('@/bootstrap');
+
+    expect(mockActivateProtection).not.toHaveBeenCalled();
+  });
+
   it('shows an isolated manual entry on a site the user exited the reader on', async () => {
     dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
       url: 'https://example.com/chapter/2/',

@@ -176,6 +176,16 @@ export class AutoEnableManager {
       });
     }
 
+    // Generic skip paths never override an explicit site rule (ESJ chapters live under /forum/).
+    if (this.shouldSkip(url) && (this.options.forceDetection || !getRuleManager().matchRule(url))) {
+      return decide({
+        shouldEnable: false,
+        method: 'manual',
+        confidence: 0,
+        reasons: ['URL matches skip pattern'],
+      });
+    }
+
     const urlPageKind = getPageKindFromUrl(url);
     if (urlPageKind === 'toc') {
       return decide({
@@ -245,16 +255,6 @@ export class AutoEnableManager {
         };
         return decide(decision);
       }
-    }
-
-    // Generic skip patterns apply only where no explicit rule or preference decided above.
-    if (this.shouldSkip(url)) {
-      return decide({
-        shouldEnable: false,
-        method: 'manual',
-        confidence: 0,
-        reasons: ['URL matches skip pattern'],
-      });
     }
 
     const pageKind = urlPageKind === 'other' ? getPageKind(url, doc) : urlPageKind;

@@ -197,6 +197,18 @@ describe('AutoEnableManager', () => {
     expect(decision.reasons.join(' ')).toContain('skip');
   });
 
+  it('does not let an enabled site preference override generic skip paths', async () => {
+    mockedRuleStorage.getSitePreference.mockReturnValue({ enabled: true, timestamp: 1 });
+    const { AutoEnableManager } = await import('@/core/AutoEnableManager');
+
+    const decision = await new AutoEnableManager().check(
+      createDoc('https://example.com/forum/read/123.html')
+    );
+
+    expect(decision).toMatchObject({ shouldEnable: false, method: 'manual' });
+    expect(decision.reasons).toContain('URL matches skip pattern');
+  });
+
   it('lets a matching site rule win over generic skip paths', async () => {
     mockedRuleManager.matchRule.mockReturnValue({
       rule: { id: 'esjzone', name: 'ESJ', match: { pattern: '^https://www\\.esjzone\\.cc/' } },

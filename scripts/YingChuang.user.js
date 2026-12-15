@@ -8474,7 +8474,7 @@
 					for (let j = 0; j < c2.length; j++) row.push(char === c2[j] ? previous[j] + 1 : Math.max(previous[j + 1], row[j]));
 					previous = row;
 				}
-				if (2 * previous[c2.length] / (c1.length + c2.length) >= .7) return true;
+				if (previous[c2.length] / Math.max(c1.length, c2.length) >= .7) return true;
 			}
 			return false;
 		}
@@ -9195,6 +9195,12 @@
 				confidence: 0,
 				reasons: ["VIP/付费章节，跳过阅读器解析"]
 			});
+			if (this.shouldSkip(url) && (this.options.forceDetection || !getRuleManager().matchRule(url))) return decide({
+				shouldEnable: false,
+				method: "manual",
+				confidence: 0,
+				reasons: ["URL matches skip pattern"]
+			});
 			const urlPageKind = getPageKindFromUrl(url);
 			if (urlPageKind === "toc") return decide({
 				shouldEnable: false,
@@ -9246,12 +9252,6 @@
 					});
 				}
 			}
-			if (this.shouldSkip(url)) return decide({
-				shouldEnable: false,
-				method: "manual",
-				confidence: 0,
-				reasons: ["URL matches skip pattern"]
-			});
 			const pageKind = urlPageKind === "other" ? getPageKind(url, doc) : urlPageKind;
 			if (pageKind === "toc") return decide({
 				shouldEnable: false,
@@ -23920,7 +23920,7 @@ ul, ol {
 		}
 	}
 	try {
-		if (shouldEnableEarlyProtection(window.location.href)) getSiteProtection().activate({
+		if (isTopFrame() && shouldEnableEarlyProtection(window.location.href)) getSiteProtection().activate({
 			blockRedirects: true,
 			blockPopups: true,
 			clearTimers: false,
